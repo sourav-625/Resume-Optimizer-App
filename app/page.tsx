@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
 
 interface FileUploadBoxProps {
   title: string;
@@ -103,24 +104,33 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-gray-100 p-8">
+      <div className="mb-8 flex items-center justify-between">
+        <h1 className="text-3xl font-bold text-gray-900">Resume Optimizer</h1>
+        <a
+          href="/about"
+          className="rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
+        >
+          About
+        </a>
+      </div>
       <div className="mx-auto max-w-5xl">
         <h1 className="mb-2 text-3xl font-bold text-gray-900">
-          File Upload
+          Upload Resume and Job Description
         </h1>
 
         <p className="mb-8 text-gray-600">
-          Upload File A and File B separately.
+          Upload the resume and Job Description separately.
         </p>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <FileUploadBox
-            title="File A"
+            title="Resume"
             file={fileA}
             setFile={setFileA}
           />
 
           <FileUploadBox
-            title="File B"
+            title="Job Description"
             file={fileB}
             setFile={setFileB}
           />
@@ -136,10 +146,17 @@ export default function Home() {
         ) : (
           <div className="mt-6 rounded-lg bg-gray-50 p-4">
             <h2 className="text-lg font-medium text-gray-800">Processing Result</h2>
-            <pre className="mt-2 text-sm text-gray-600">{responseText}</pre>
+            <div className="text-gray-900 prose prose-slate max-w-none">
+              <ReactMarkdown>
+                {responseText}
+              </ReactMarkdown>
+            </div>
           </div>
         )}
       </div>
+      <footer className="mt-12 text-center text-sm text-gray-500">
+        &copy; 2026 Resume Optimizer. All rights reserved.
+      </footer>
     </main>
   );
 }
