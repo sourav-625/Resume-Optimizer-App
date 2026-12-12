@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 
 interface FileUploadBoxProps {
@@ -106,12 +107,26 @@ export default function Home() {
     <main className="min-h-screen bg-gray-100 p-8">
       <div className="mb-8 flex items-center justify-between">
         <h1 className="text-3xl font-bold text-gray-900">Resume Optimizer</h1>
-        <a
-          href="/about"
-          className="rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
-        >
-          About
-        </a>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/about"
+            className="rounded-lg px-4 py-2 text-gray-700 transition hover:bg-gray-200"
+          >
+            About
+          </Link>
+          <Link
+            href="/login"
+            className="rounded-lg border border-blue-600 px-4 py-2 text-blue-600 transition hover:bg-blue-50"
+          >
+            Login
+          </Link>
+          <Link
+            href="/signup"
+            className="rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
+          >
+            Sign Up
+          </Link>
+        </div>
       </div>
       <div className="mx-auto max-w-5xl">
         <h1 className="mb-2 text-3xl font-bold text-gray-900">
