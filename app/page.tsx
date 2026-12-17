@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
+import { createClient } from "@/lib/supabase/client";
 
 interface FileUploadBoxProps {
   title: string;
@@ -102,6 +103,41 @@ export default function Home() {
   const [fileA, setFileA] = useState<File | null>(null);
   const [fileB, setFileB] = useState<File | null>(null);
   const [responseText, setResponseText] = useState<string>("");
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    const supabase = createClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(Boolean(session));
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    setAuthError("");
+
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        throw error;
+      }
+
+      setIsAuthenticated(false);
+    } catch (error) {
+      console.error("Logout error:", error);
+      setAuthError("Unable to log out. Please try again.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-gray-100 p-8">
@@ -114,20 +150,39 @@ export default function Home() {
           >
             About
           </Link>
-          <Link
-            href="/login"
-            className="rounded-lg border border-blue-600 px-4 py-2 text-blue-600 transition hover:bg-blue-50"
-          >
-            Login
-          </Link>
-          <Link
-            href="/signup"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
-          >
-            Sign Up
-          </Link>
+          {isAuthenticated === true && (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSigningOut ? "Logging out..." : "Log Out"}
+            </button>
+          )}
+          {isAuthenticated === false && (
+            <>
+              <Link
+                href="/login"
+                className="rounded-lg border border-blue-600 px-4 py-2 text-blue-600 transition hover:bg-blue-50"
+              >
+                Login
+              </Link>
+              <Link
+                href="/signup"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
+              >
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
       </div>
+      {authError && (
+        <p role="alert" className="mb-4 text-right text-sm text-red-600">
+          {authError}
+        </p>
+      )}
       <div className="mx-auto max-w-5xl">
         <h1 className="mb-2 text-3xl font-bold text-gray-900">
           Upload Resume and Job Description

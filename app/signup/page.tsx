@@ -1,42 +1,96 @@
+
 "use client";
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const formData = new FormData(event.currentTarget);
-    const password = formData.get("password");
-    const confirmPassword = formData.get("confirmPassword");
+    setMessage("");
 
+    const formData = new FormData(event.currentTarget);
+
+    const name = (formData.get("name") as string).trim();
+    const email = (formData.get("email") as string).trim();
+    const password = formData.get("password") as string;
+    const confirmPassword = formData.get("confirmPassword") as string;
+
+    // Step 1: Validate password confirmation.
     if (password !== confirmPassword) {
       setMessage("Passwords do not match.");
       return;
     }
 
-    setMessage("Account creation is not connected yet.");
+    // Step 2: Connect to Supabase.
+    setLoading(true);
+
+    try {
+      const supabase = createClient();
+
+      // Step 3: Register the user.
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: name,
+          },
+        },
+      });
+
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      // Step 4: Handle successful registration.
+      if (data.session) {
+        setMessage("Account created successfully! You are now logged in.");
+      } else {
+        setMessage(
+          "Account created! Please check your email and confirm your account before logging in."
+        );
+      }
+
+    } catch (error) {
+      console.error("Signup error:", error);
+      setMessage("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-100 px-4 py-12">
       <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
+
         <div className="mb-8">
           <Link href="/" className="text-sm text-blue-600 hover:text-blue-700">
             &lt; Back to Resume Optimizer
           </Link>
-          <h1 className="mt-4 text-3xl font-bold text-gray-900">Create an account</h1>
-          <p className="mt-2 text-gray-600">Start optimizing your resume.</p>
+
+          <h1 className="mt-4 text-3xl font-bold text-gray-900">
+            Create an account
+          </h1>
+
+          <p className="mt-2 text-gray-600">
+            Start optimizing your resume.
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+
           <div>
             <label htmlFor="name" className="mb-2 block text-sm font-medium text-gray-700">
               Full name
             </label>
+
             <input
               id="name"
               name="name"
@@ -52,6 +106,7 @@ export default function SignupPage() {
             <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-700">
               Email address
             </label>
+
             <input
               id="email"
               name="email"
@@ -67,6 +122,7 @@ export default function SignupPage() {
             <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-700">
               Password
             </label>
+
             <input
               id="password"
               name="password"
@@ -83,6 +139,7 @@ export default function SignupPage() {
             <label htmlFor="confirm-password" className="mb-2 block text-sm font-medium text-gray-700">
               Confirm password
             </label>
+
             <input
               id="confirm-password"
               name="confirmPassword"
@@ -97,14 +154,19 @@ export default function SignupPage() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-blue-600 px-4 py-3 font-medium text-white transition hover:bg-blue-700"
+            disabled={loading}
+            className="w-full rounded-lg bg-blue-600 px-4 py-3 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Create Account
+            {loading ? "Creating account..." : "Create Account"}
           </button>
+
         </form>
 
         {message && (
-          <p role="status" className="mt-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
+          <p
+            role="status"
+            className="mt-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700"
+          >
             {message}
           </p>
         )}
@@ -115,6 +177,7 @@ export default function SignupPage() {
             Login
           </Link>
         </p>
+
       </div>
     </main>
   );
