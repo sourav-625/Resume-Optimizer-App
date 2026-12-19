@@ -77,32 +77,67 @@ async function handleProcess(
   fileA: File | null,
   fileB: File | null,
   setResponseText: React.Dispatch<React.SetStateAction<string>>,
+  setIsProcessing: React.Dispatch<React.SetStateAction<boolean>>,
+  setProcessingError: React.Dispatch<React.SetStateAction<string>>,
 ): Promise<void> {
   if (!fileA || !fileB) {
     alert("Please select both files.");
     return;
   }
 
-  const formData = new FormData();
+  setIsProcessing(true);
+  setProcessingError("");
 
-  formData.append("file_a", fileA);
-  formData.append("file_b", fileB);
+  try {
+    const formData = new FormData();
 
-  const response = await fetch("http://localhost:8000/process", {
-    method: "POST",
-    body: formData,
-  });
+    formData.append("file_a", fileA);
+    formData.append("file_b", fileB);
 
-  const result = await response.json();
+    const supabase = createClient();
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
 
-  console.log(result);
-  setResponseText(result.response);
+    if (error) {
+      throw error;
+    }
+
+    const access_token = session?.access_token;
+    if (!access_token) {
+      setProcessingError("Please log in before processing files.");
+      return;
+    }
+
+    const response = await fetch("http://localhost:8000/process", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${access_token}`,
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    const result = await response.json();
+    setResponseText(result.response);
+  } catch (error) {
+    console.error("File processing error:", error);
+    setProcessingError("Unable to process files. Please try again.");
+  } finally {
+    setIsProcessing(false);
+  }
 };
 
 export default function Home() {
   const [fileA, setFileA] = useState<File | null>(null);
   const [fileB, setFileB] = useState<File | null>(null);
   const [responseText, setResponseText] = useState<string>("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [processingError, setProcessingError] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [authError, setAuthError] = useState("");
@@ -207,15 +242,35 @@ export default function Home() {
         </div>
 
         {responseText == "" ? (
-          <button
-            onClick={() => handleProcess(fileA, fileB, setResponseText)}
-            className="mt-6 rounded-lg bg-blue-600 px-6 py-3 text-white transition hover:bg-blue-700"
-          >
-            Process Files
-          </button>
+          <>
+            <button
+              onClick={() =>
+                handleProcess(
+                  fileA,
+                  fileB,
+                  setResponseText,
+                  setIsProcessing,
+                  setProcessingError,
+                )
+              }
+              disabled={isProcessing}
+              className="mt-6 rounded-lg bg-blue-600 px-6 py-3 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isProcessing ? "Processing..." : "Process Files"}
+            </button>
+            {isProcessing && (
+              <p role="status" className="mt-3 text-gray-600">
+                Your files are being processed. This may take a moment.
+              </p>
+            )}
+            {processingError && (
+              <p role="alert" className="mt-3 text-red-600">
+                {processingError}
+              </p>
+            )}
+          </>
         ) : (
           <div className="mt-6 rounded-lg bg-gray-50 p-4">
-            <h2 className="text-lg font-medium text-gray-800">Processing Result</h2>
             <div className="text-gray-900 prose prose-slate max-w-none">
               <ReactMarkdown>
                 {responseText}
